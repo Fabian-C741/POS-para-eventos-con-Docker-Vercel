@@ -1,9 +1,19 @@
+// Handler compatible con @vercel/node (exports) y con ejecución local
 const http = require('http');
-const port = process.env.PORT || 3000;
-const server = http.createServer((req, res) => {
-  res.writeHead(200, {'Content-Type':'text/plain'});
+
+function handler(req, res) {
+  res.statusCode = 200;
+  res.setHeader('Content-Type', 'text/plain');
   res.end('POS para eventos - servicio en ejecución\n');
-});
-server.listen(port, () => {
-  console.log(`Server listening on port ${port}`);
-});
+}
+
+module.exports = handler;
+
+// Si se ejecuta directamente (node src/index.js), arrancar un servidor HTTP local
+if (require.main === module) {
+  const port = process.env.PORT || 3000;
+  const server = http.createServer(handler);
+  server.listen(port, () => {
+    console.log(`Server listening on port ${port}`);
+  });
+}
