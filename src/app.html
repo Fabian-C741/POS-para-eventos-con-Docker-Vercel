@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>POS Eventos - Gestión de ventas</title>
+  <style>
+    :root {
+      --bg: #08111f;
+      --panel: #111c31;
+      --panel-alt: #15253d;
+      --accent: #5eead4;
+      --accent-2: #60a5fa;
+      --danger: #fb7185;
+      --text: #e5eefb;
+      --muted: #8ba0bf;
+      --success: #34d399;
+      --border: rgba(255,255,255,0.08);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Inter, "Segoe UI", Roboto, Arial, sans-serif;
+      background: linear-gradient(135deg, var(--bg), #0f1e35 70%);
+      color: var(--text);
+      min-height: 100vh;
+    }
+    .shell { max-width: 1380px; margin: 0 auto; padding: 24px; }
+    header {
+      display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap;
+      margin-bottom: 20px;
+    }
+    .brand {
+      display: flex; align-items: center; gap: 14px;
+    }
+    .brand-badge {
+      width: 48px; height: 48px; border-radius: 14px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      display: grid; place-items: center; font-size: 22px; font-weight: 800; color: #04111f;
+    }
+    .brand h1 { margin: 0; font-size: 1.3rem; }
+    .brand p { margin: 4px 0 0; color: var(--muted); font-size: 0.95rem; }
+    .pill {
+      padding: 10px 14px; border-radius: 999px; background: rgba(94,234,212,0.14); color: var(--accent);
+      border: 1px solid rgba(94,234,212,0.25); font-weight: 600; font-size: 0.92rem;
+    }
+    .grid { display: grid; grid-template-columns: 1.35fr 0.95fr; gap: 20px; }
+    .panel {
+      background: rgba(17,28,49,0.9); border: 1px solid var(--border); border-radius: 22px; padding: 18px;
+      box-shadow: 0 18px 50px rgba(0,0,0,0.2);
+      backdrop-filter: blur(6px);
+    }
+    .panel h2 { margin: 0 0 12px; font-size: 1rem; }
+    .stats { display: grid; grid-template-columns: repeat(4, minmax(140px, 1fr)); gap: 12px; margin-bottom: 18px; }
+    .stat-card {
+      background: linear-gradient(135deg, rgba(96,165,250,0.16), rgba(94,234,212,0.12));
+      border: 1px solid var(--border); border-radius: 16px; padding: 14px;
+    }
+    .stat-card p { margin: 0; color: var(--muted); font-size: 0.85rem; }
+    .stat-card strong { display: block; margin-top: 6px; font-size: 1.1rem; }
+    .toolbar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 12px; }
+    .controls { display: flex; gap: 10px; flex-wrap: wrap; }
+    .btn { border: none; border-radius: 12px; padding: 10px 12px; font-weight: 700; cursor: pointer; color: white; }
+    .btn-primary { background: linear-gradient(135deg, var(--accent-2), var(--accent)); color: #04111f; }
+    .btn-danger { background: linear-gradient(135deg, var(--danger), #fb923c); }
+    .btn-secondary { background: #24364d; color: var(--text); }
+    .muted { color: var(--muted); }
+    .products { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
+    .product-card {
+      background: var(--panel-alt); border: 1px solid var(--border); border-radius: 16px; padding: 12px;
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .product-card h3 { margin: 0; font-size: 1rem; }
+    .product-meta { color: var(--muted); font-size: 0.88rem; }
+    .product-price { font-size: 1.1rem; font-weight: 800; color: var(--accent); }
+    .product-card .row { display: flex; align-items: center; gap: 8px; }
+    input, select, textarea {
+      width: 100%; border-radius: 10px; border: 1px solid var(--border); background: #0f172a; color: var(--text); padding: 10px 12px;
+      font: inherit;
+    }
+    .cart-list, .list-table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+    .cart-list th, .cart-list td, .list-table th, .list-table td { padding: 10px 8px; border-bottom: 1px solid var(--border); text-align: left; }
+    .pill-success { color: var(--success); }
+    .pill-warn { color: #facc15; }
+    .stack { display: flex; flex-direction: column; gap: 12px; }
+    .form-grid { display: grid; gap: 10px; }
+    .small { font-size: 0.85rem; color: var(--muted); }
+    .note { background: rgba(94,234,212,0.08); border: 1px solid rgba(94,234,212,0.18); padding: 12px; border-radius: 14px; }
+    .hidden { display: none !important; }
+    @media (max-width: 980px) {
+      .grid { grid-template-columns: 1fr; }
+      .stats { grid-template-columns: repeat(2, minmax(140px, 1fr)); }
+    }
+    @media (max-width: 560px) {
+      .stats { grid-template-columns: 1fr; }
+      .shell { padding: 16px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header>
+      <div class="brand">
+        <div class="brand-badge">POS</div>
+        <div>
+          <h1>POS para eventos</h1>
+          <p>Gestión simple, ventas rápidas y reportes de desempeño</p>
+        </div>
+      </div>
+      <div class="pill">Modo admin • ventas + caja + analítica</div>
+    </header>
+
+    <section class="stats" id="stats"></section>
+
+    <div class="grid">
+      <div class="panel">
+        <div class="toolbar">
+          <h2>Catálogo de productos</h2>
+          <div class="controls">
+            <button class="btn btn-primary" id="refreshBtn">Actualizar</button>
+            <button class="btn btn-secondary" id="loginBtn">Login admin</button>
+          </div>
+        </div>
+        <div id="adminLogin" class="note hidden">
+          <strong>Acceso admin</strong>
+          <div class="form-grid" style="margin-top: 8px;">
+            <input id="adminPassword" type="password" placeholder="Contraseña admin" />
+            <button class="btn btn-primary" id="adminLoginSubmit">Ingresar</button>
+          </div>
+          <p class="small">Por ahora la contraseña por defecto es admin2025. En producción se reemplaza por un sistema real de autenticación.</p>
+        </div>
+        <div id="productsGrid" class="products"></div>
+      </div>
+
+      <div class="stack">
+        <div class="panel">
+          <h2>Ticket de venta</h2>
+          <div id="cartSummary" class="note">Tu carrito está vacío.</div>
+          <table class="cart-list" id="cartTable"></table>
+          <div class="form-grid" style="margin-top: 10px;">
+            <input id="customerName" type="text" placeholder="Nombre / referencia del cliente" />
+            <select id="paymentMethod">
+              <option value="cash">Efectivo</option>
+              <option value="transfer">Transferencia</option>
+              <option value="mercado-pago">Mercado Pago</option>
+            </select>
+            <button class="btn btn-primary" id="checkoutBtn">Registrar venta</button>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h2>Gestión de productos</h2>
+          <div class="form-grid">
+            <input id="productName" type="text" placeholder="Nombre del producto" />
+            <input id="productPrice" type="number" min="0" step="0.01" placeholder="Precio" />
+            <input id="productStock" type="number" min="0" placeholder="Stock inicial" />
+            <input id="productCategory" type="text" placeholder="Categoría (bebidas, comidas)" />
+            <button class="btn btn-primary" id="addProductBtn">Agregar producto</button>
+            <div class="small">Solo visible después de iniciar sesión como admin.</div>
+          </div>
+          <div id="adminActions" class="hidden" style="margin-top: 12px;">
+            <button class="btn btn-secondary" id="closeCashBtn">Cerrar caja</button>
+            <button class="btn btn-danger" id="logoutBtn">Cerrar sesión</button>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h2>Transferencias / Mercado Pago</h2>
+          <div class="form-grid">
+            <input id="transferAmount" type="number" min="0" step="0.01" placeholder="Monto" />
+            <input id="transferReference" type="text" placeholder="Referencia / concepto" />
+            <button class="btn btn-primary" id="transferBtn">Crear transferencia</button>
+          </div>
+          <div id="transferList" class="small" style="margin-top: 10px;"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel" style="margin-top: 20px;">
+      <h2>Reportes y análisis</h2>
+      <div id="reportsPanel" class="small"></div>
+      <table class="list-table" id="salesTable"></table>
+    </div>
+  </div>
+
+  <script>
+    let cart = [];
+    let adminToken = localStorage.getItem('posAdminToken') || '';
+
+    function setStatus(message, isGood) {
+      const note = document.getElementById('cartSummary');
+      note.textContent = message;
+      note.style.borderColor = isGood ? 'rgba(52,211,153,0.18)' : 'rgba(251,113,133,0.18)';
+    }
+
+    async function api(path, options = {}) {
+      const headers = options.headers || {};
+      if (options.body && !(options.body instanceof FormData)) {
+        headers['Content-Type'] = 'application/json';
+      }
+      if (adminToken) {
+        headers['X-Admin-Token'] = adminToken;
+      }
+      const response = await fetch(path, { ...options, headers });
+      const data = await response.json();
+      if (!response.ok) {
+        throw new Error(data.error || 'Error en la solicitud');
+      }
+      return data;
+    }
+
+    function renderStats(data) {
+      const stats = document.getElementById('stats');
+      stats.innerHTML = '';
+      const cards = [
+        { label: 'Ventas', value: data.salesCount },
+        { label: 'Ingresos', value: new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS' }).format(data.revenue) },
+        { label: 'Ticket promedio', value: new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS' }).format(data.averageTicket) },
+        { label: 'Caja actual', value: new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS' }).format(data.cashCurrent) }
+      ];
+      cards.forEach(card => {
+        const div = document.createElement('div');
+        div.className = 'stat-card';
+        div.innerHTML = `<p>${card.label}</p><strong>${card.value}</strong>`;
+        stats.appendChild(div);
+      });
+    }
+
+    function renderProducts(products) {
+      const grid = document.getElementById('productsGrid');
+      grid.innerHTML = '';
+      products.forEach(product => {
+        const card = document.createElement('div');
+        card.className = 'product-card';
+        card.innerHTML = `
+          <h3>${product.name}</h3>
+          <div class="product-meta">${product.category || 'Sin categoría'} • stock ${product.stock}</div>
+          <div class="product-price">$${product.price.toLocaleString('es-AR')}</div>
+          <div class="row">
+            <input type="number" min="1" value="1" id="qty-${product.id}" style="width: 70px;" />
+            <button class="btn btn-primary" data-id="${product.id}">Agregar</button>
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+      grid.querySelectorAll('button[data-id]').forEach(button => {
+        button.addEventListener('click', () => addToCart(button.getAttribute('data-id')));
+      });
+    }
+
+    function renderCart() {
+      const cartTable = document.getElementById('cartTable');
+      if (cart.length === 0) {
+        cartTable.innerHTML = '<tr><td class="muted">Tu carrito está vacío.</td></tr>';
+        return;
+      }
+      cartTable.innerHTML = `
+        <thead><tr><th>Producto</th><th>Cant.</th><th>Precio</th><th>Total</th></tr></thead>
+        <tbody>
+          ${cart.map(item => `<tr><td>${item.name}</td><td>${item.quantity}</td><td>$${item.price.toLocaleString('es-AR')}</td><td>$${(item.price * item.quantity).toLocaleString('es-AR')}</td></tr>`).join('')}
+        </tbody>
+      `;
+    }
+
+    function totalCart() {
+      return cart.reduce((sum, item) => sum + item.price * item.quantity, 0);
+    }
+
+    function addToCart(productId) {
+      const input = document.getElementById(`qty-${productId}`);
+      const qty = Number(input?.value || 1);
+      const product = state.products.find(item => item.id === productId);
+      if (!product) return;
+      const existing = cart.find(item => item.id === productId);
+      if (existing) {
+        existing.quantity += qty;
+      } else {
+        cart.push({ id: product.id, name: product.name, price: product.price, quantity: qty });
+      }
+      setStatus(`Agregaste ${qty} unidad(es) de ${product.name}.`, true);
+      renderCart();
+    }
+
+    async function loadData() {
+      const [productsResponse, salesResponse, reportsResponse] = await Promise.all([
+        api('/api/products'),
+        api('/api/sales'),
+        api('/api/reports')
+      ]);
+      state.products = productsResponse.products || [];
+      renderProducts(state.products);
+      renderSales(salesResponse.sales || []);
+      renderStats(reportsResponse.report || {});
+      renderReports(reportsResponse.report || {});
+      renderTransferList(reportsResponse.transfers || []);
+    }
+
+    function renderSales(sales) {
+      const salesTable = document.getElementById('salesTable');
+      if (!sales.length) {
+        salesTable.innerHTML = '<tr><td class="muted">Todavía no hay ventas registradas.</td></tr>';
+        return;
+      }
+      salesTable.innerHTML = `
+        <thead><tr><th>#</th><th>Cliente</th><th>Monto</th><th>Pago</th><th>Fecha</th></tr></thead>
+        <tbody>
+          ${sales.slice(0, 8).map(sale => `<tr><td>${sale.id}</td><td>${sale.customerName || 'Sin nombre'}</td><td>$${sale.total.toLocaleString('es-AR')}</td><td>${sale.paymentMethod}</td><td>${new Date(sale.createdAt).toLocaleString('es-AR')}</td></tr>`).join('')}
+        </tbody>
+      `;
+    }
+
+    function renderReports(report) {
+      const panel = document.getElementById('reportsPanel');
+      const top = report.topProduct || null;
+      const bottom = report.bottomProduct || null;
+      const payment = report.paymentBreakdown || {};
+      panel.innerHTML = `
+        <div class="note">
+          <strong>Producto más vendido:</strong> ${top ? `${top.name} (${top.quantity} uds.)` : 'Sin datos'}<br />
+          <strong>Producto menos vendido:</strong> ${bottom ? `${bottom.name} (${bottom.quantity} uds.)` : 'Sin datos'}<br />
+          <strong>Pagos:</strong> efectivo ${payment.cash || 0} • transferencia ${payment.transfer || 0} • mercado pago ${payment['mercado-pago'] || 0}
+        </div>
+      `;
+    }
+
+    function renderTransferList(transfers) {
+      const div = document.getElementById('transferList');
+      if (!transfers.length) {
+        div.innerHTML = '<span class="muted">No hay transferencias registradas.</span>';
+        return;
+      }
+      div.innerHTML = transfers.slice(0, 4).map(item => `<div>${item.reference} · $${item.amount.toLocaleString('es-AR')} · ${item.status}</div>`).join('');
+    }
+
+    document.getElementById('refreshBtn').addEventListener('click', async () => {
+      await loadData();
+      setStatus('Datos refrescados.', true);
+    });
+
+    document.getElementById('checkoutBtn').addEventListener('click', async () => {
+      if (!cart.length) {
+        setStatus('Agrega productos antes de registrar una venta.', false);
+        return;
+      }
+      const paymentMethod = document.getElementById('paymentMethod').value;
+      const customerName = document.getElementById('customerName').value.trim() || 'Sin nombre';
+      try {
+        const data = await api('/api/sales', {
+          method: 'POST',
+          body: JSON.stringify({ items: cart, paymentMethod, customerName })
+        });
+        setStatus(`Venta registrada correctamente por $${data.sale.total.toLocaleString('es-AR')}.`, true);
+        cart = [];
+        renderCart();
+        await loadData();
+      } catch (error) {
+        setStatus(error.message, false);
+      }
+    });
+
+    document.getElementById('addProductBtn').addEventListener('click', async () => {
+      const name = document.getElementById('productName').value.trim();
+      const price = Number(document.getElementById('productPrice').value);
+      const stock = Number(document.getElementById('productStock').value);
+      const category = document.getElementById('productCategory').value.trim();
+      if (!name || !price || !stock) {
+        setStatus('Completa nombre, precio y stock.', false);
+        return;
+      }
+      try {
+        await api('/api/products', {
+          method: 'POST',
+          body: JSON.stringify({ name, price, stock, category })
+        });
+        setStatus('Producto agregado correctamente.', true);
+        document.getElementById('productName').value = '';
+        document.getElementById('productPrice').value = '';
+        document.getElementById('productStock').value = '';
+        document.getElementById('productCategory').value = '';
+        await loadData();
+      } catch (error) {
+        setStatus(error.message, false);
+      }
+    });
+
+    document.getElementById('transferBtn').addEventListener('click', async () => {
+      const amount = Number(document.getElementById('transferAmount').value);
+      const reference = document.getElementById('transferReference').value.trim();
+      if (!amount || !reference) {
+        setStatus('Completa monto y referencia para transferir.', false);
+        return;
+      }
+      try {
+        const data = await api('/api/transfers', {
+          method: 'POST',
+          body: JSON.stringify({ amount, reference })
+        });
+        setStatus(data.message, true);
+        document.getElementById('transferAmount').value = '';
+        document.getElementById('transferReference').value = '';
+        await loadData();
+      } catch (error) {
+        setStatus(error.message, false);
+      }
+    });
+
+    document.getElementById('closeCashBtn').addEventListener('click', async () => {
+      try {
+        const data = await api('/api/cash/close', { method: 'POST' });
+        setStatus(data.message, true);
+        await loadData();
+      } catch (error) {
+        setStatus(error.message, false);
+      }
+    });
+
+    document.getElementById('loginBtn').addEventListener('click', () => {
+      document.getElementById('adminLogin').classList.toggle('hidden');
+    });
+
+    document.getElementById('adminLoginSubmit').addEventListener('click', async () => {
+      const password = document.getElementById('adminPassword').value;
+      try {
+        const data = await api('/api/admin/login', {
+          method: 'POST',
+          body: JSON.stringify({ password })
+        });
+        adminToken = data.token;
+        localStorage.setItem('posAdminToken', adminToken);
+        document.getElementById('adminActions').classList.remove('hidden');
+        document.getElementById('adminLogin').classList.add('hidden');
+        setStatus('Sesión admin activa.', true);
+      } catch (error) {
+        setStatus(error.message, false);
+      }
+    });
+
+    document.getElementById('logoutBtn').addEventListener('click', () => {
+      adminToken = '';
+      localStorage.removeItem('posAdminToken');
+      document.getElementById('adminActions').classList.add('hidden');
+      setStatus('Sesión cerrada.', true);
+    });
+
+    if (adminToken) {
+      document.getElementById('adminActions').classList.remove('hidden');
+    }
+
+    const state = { products: [] };
+
+    async function init() {
+      renderCart();
+      await loadData();
+    }
+
+    init();
+  </script>
+</body>
+</html>

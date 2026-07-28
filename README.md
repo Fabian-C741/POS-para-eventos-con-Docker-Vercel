@@ -1,17 +1,22 @@
-# POS para eventos
+# POS Eventos
 
-Plantilla inicial para un POS orientado a eventos.
-Incluye Docker, docker-compose y configuración básica para desplegar en Vercel.
+MVP de gestión de ventas para un encuentro o evento con ventas de comidas y bebidas.
+Incluye:
+- catálogo de productos
+- carrito de venta
+- registro de ventas con pagos en efectivo, transferencia o Mercado Pago
+- panel de analítica simple (ventas, ingresos, ticket promedio, producto más/menos vendido)
+- acceso admin básico con contraseña local
 
 Rápido inicio:
 
 1. Copiar .env.example a .env y completar valores.
-2. Construir y levantar con Docker (desarrollo):
-   docker-compose up --build
-3. Iniciar localmente sin Docker:
+2. Instalar dependencias e iniciar la app:
    npm install
    npm start
+3. Abrir http://localhost:3000
 
 Notas:
-- Ajustar package.json y dependencias según el stack final (Express, Sequelize/TypeORM, etc.).
-- Vercel puede desplegar el endpoint usando @vercel/node.
+- El estado actual es una demo en memoria para validar la experiencia del usuario.
+- Para producción se recomienda migrar a una base de datos persistente (Postgres/Supabase) y un sistema de autenticación real.
+- Vercel puede desplegar esta app como una función Node usando @vercel/node.
