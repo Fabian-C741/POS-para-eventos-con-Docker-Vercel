@@ -5,6 +5,7 @@ const path = require('path');
 const templatePath = path.join(__dirname, 'app.html');
 const appHtml = fs.readFileSync(templatePath, 'utf8');
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'admin2025';
+const TRANSFER_ALIAS = process.env.TRANSFER_ALIAS || 'ALIAS-DE-EVENTO-123';
 
 const state = {
   products: [
@@ -101,6 +102,23 @@ function buildReport() {
   };
 }
 
+function generateUniqueTransferAmount(baseTotal) {
+  // baseTotal: number (e.g., 1200). Returns number with 2 decimals (e.g., 1200.37)
+  // Try to avoid collisions with existing pending transfers
+  const pendingAmounts = new Set(state.transfers.filter(t => t.status === 'pending').map(t => Number(t.amount).toFixed(2)));
+  for (let i = 0; i < 8; i++) {
+    const cents = Math.floor(Math.random() * 90) + 10; // 10..99
+    const candidate = Number((Number(baseTotal) + cents / 100).toFixed(2));
+    if (!pendingAmounts.has(candidate.toFixed(2))) return candidate;
+  }
+  // fallback: increment by 0.01 until unique
+  let candidate = Number((Number(baseTotal) + 0.10).toFixed(2));
+  while (pendingAmounts.has(candidate.toFixed(2))) {
+    candidate = Number((candidate + 0.01).toFixed(2));
+  }
+  return candidate;
+}
+
 function createSale(payload) {
   if (!payload.items || !payload.items.length) {
     throw new Error('No hay productos en la venta');
@@ -120,14 +138,37 @@ function createSale(payload) {
     paymentMethod: payload.paymentMethod || 'cash',
     items: saleItems,
     total,
+    payment_status: payload.paymentMethod === 'cash' ? 'paid' : (payload.paymentMethod === 'transfer' ? 'pending_transfer' : 'pending'),
     createdAt: new Date().toISOString()
   };
 
   state.sales.unshift(sale);
+
+  // If cash, immediately increase cash current
   if (sale.paymentMethod === 'cash') {
     state.cash.current += total;
   }
-  return sale;
+
+  // If transfer, create a transfer record with a unique amount to simplify conciliación
+  if (sale.paymentMethod === 'transfer') {
+    const uniqueAmount = generateUniqueTransferAmount(total);
+    const transfer = {
+      id: createId('transfer'),
+      sale_id: sale.id,
+      amount: uniqueAmount,
+      reference: `TRANS-${Date.now().toString().slice(-6)}`,
+      status: 'pending',
+      provider: 'manual',
+      createdAt: new Date().toISOString(),
+      alias: TRANSFER_ALIAS
+    };
+    state.transfers.unshift(transfer);
+    // link transfer id to sale for convenience
+    sale.transfer_id = transfer.id;
+    return { sale, transfer };
+  }
+
+  return { sale };
 }
 
 function createTransfer(payload) {

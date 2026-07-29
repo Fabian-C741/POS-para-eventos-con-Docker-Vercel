@@ -146,6 +146,7 @@
             </select>
             <button class="btn btn-primary" id="checkoutBtn">Registrar venta</button>
           </div>
+          <div id="transferInstruction" class="note hidden" style="margin-top:10px;"></div>
         </div>
 
         <div class="panel">
@@ -349,7 +350,25 @@
           method: 'POST',
           body: JSON.stringify({ items: cart, paymentMethod, customerName })
         });
-        setStatus(`Venta registrada correctamente por $${data.sale.total.toLocaleString('es-AR')}.`, true);
+        // If transfer, API returns transfer info
+        if (data.transfer) {
+          const instr = document.getElementById('transferInstruction');
+          instr.classList.remove('hidden');
+          instr.innerHTML = `
+            <strong>Instrucciones de transferencia</strong>
+            <div class="small">Transferir EXACTAMENTE <strong>${new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS' }).format(data.transfer.amount)}</strong> al alias <code>${data.transfer.alias || 'ALIAS-DE-EVENTO'}</code>.</div>
+            <div style="margin-top:8px; display:flex; gap:8px;">
+              <button class="btn btn-secondary" id="copyAmountBtn">Copiar importe</button>
+              <button class="btn btn-secondary" id="copyAliasBtn">Copiar alias</button>
+            </div>
+            <div class="small" style="margin-top:8px;">La venta quedará pendiente hasta la conciliación. El administrador la confirmará cuando reciba la transferencia.</div>
+          `;
+          document.getElementById('copyAmountBtn').addEventListener('click', () => navigator.clipboard.writeText(data.transfer.amount.toFixed(2)));
+          document.getElementById('copyAliasBtn').addEventListener('click', () => navigator.clipboard.writeText(data.transfer.alias || 'ALIAS-DE-EVENTO'));
+          setStatus(`Venta registrada: transferir ${new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS' }).format(data.transfer.amount)}.`, true);
+        } else {
+          setStatus(`Venta registrada correctamente por $${data.sale.total.toLocaleString('es-AR')}.`, true);
+        }
         cart = [];
         renderCart();
         await loadData();
